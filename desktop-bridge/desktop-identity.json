@@ -1,0 +1,45 @@
+{
+  "_comment": "What proves a directory is DSH Desktop, in one place: the installer (desktop-bridge/install.mjs) and the plugin's status reader (src/browser-electron/bridge-status.ts) both read this file, and a test asserts neither hard-codes a second copy. A generic Electron layout — resources/app/lib/main.js or resources/app.asar — is NOT proof: any Electron app has that shape.",
+  "packageNames": [
+    "@deepseek-ai/dsh-desktop",
+    "dsh-desktop"
+  ],
+  "mainEntry": "lib/main.js",
+  "mainEntryCandidates": [
+    {
+      "entry": "out/main/index.js",
+      "packageName": "dsh-desktop",
+      "requiresDependency": "@deepseek-ai/dsh",
+      "note": "electron-vite layout. The official DSH Desktop 0.14.0 ships this entry with `main: ./out/main/index.js` and no `lib` directory at all (issue #112), while the third-party electron-vite shell (dataelement/dsh-desktop, issue #62) shares the same shape. The `@deepseek-ai/dsh` dependency is what separates them: the official bundle carries it, the third-party shell does not."
+    }
+  ],
+  "unsupportedMainEntries": {
+    "out/main/index.js": "an electron-vite DSH Desktop without the @deepseek-ai/dsh dependency — the third-party shell from issue #62, which shares the package name but not the DeepSeek Harness Desktop bundle the bridge patches"
+  },
+  "_unsupportedNote": "A recognized package name with one of these entries instead of mainEntry, and without the candidate's required dependency, is refused with the reason given, so the user learns which Desktop they have rather than seeing a missing-file error.",
+  "_layoutNote": "resources/app.asar wins over resources/app whenever it exists, so identity is read from the archive in that case and never from the sibling extraction, which the updater leaves behind and which may be a different build.",
+  "layouts": [
+    {
+      "name": "macos-bundle",
+      "marker": "Contents/Info.plist",
+      "resources": "Contents/Resources",
+      "executable": "Contents/MacOS/DeepSeek Harness",
+      "cliLauncher": "runtime/cli/bin/dsh"
+    },
+    {
+      "name": "directory",
+      "resources": "resources",
+      "executable": "DeepSeek Harness.exe",
+      "cliLauncher": "runtime/cli/bin/dsh.cmd"
+    }
+  ],
+  "tauri": {
+    "identifiers": ["dsh-tauri"],
+    "metadata": "electron-rs.json",
+    "runtimeRoots": ["runtime", "Contents/Resources/runtime"],
+    "installNames": ["DSH Tauri", "DSH Tauri.app"],
+    "registryName": "DSH Tauri"
+  },
+  "_tauriNote": "DSH Tauri (dsh-tauri/deepseek-harness-desktop) runs its own electron-rs main process instead of lib/main.js. Its runtime directory (runtime/<platform>-<arch>) holds electron-rs.json, whose identifier is the proof; the sidebar host patch targets runtime/browser.cjs there by exact sha256 (dsh-host-patch/tauri.json).",
+  "_layoutsNote": "Where an install keeps its resources and executable. The first layout whose marker exists under the install root applies; the last one has no marker and is the default. A macOS .app bundle keeps resources in Contents/Resources; Windows keeps them in resources/ beside the .exe."
+}
